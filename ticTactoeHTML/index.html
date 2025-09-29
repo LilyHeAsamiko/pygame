@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>井字棋游戏 - 人机对战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            flex-direction: column;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 5px;
+            margin: 20px auto;
+            width: 310px;
+        }
+        
+        .cell {
+            width: 100px;
+            height: 100px;
+            background-color: #e0e0e0;
+            border: none;
+            border-radius: 5px;
+            font-size: 36px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .cell:hover:not(:disabled) {
+            background-color: #d0d0d0;
+            transform: scale(1.05);
+        }
+        
+        .cell:disabled {
+            cursor: not-allowed;
+        }
+        
+        .cell.X {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .cell.O {
+            color: #3498db;
+            font-weight: bold;
+        }
+        
+        .game-info {
+            margin: 20px 0;
+            font-size: 18px;
+            color: #555;
+        }
+        
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+        }
+        
+        .score-item {
+            text-align: center;
+        }
+        
+        .score-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .score-label {
+            font-size: 14px;
+            color: #777;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-secondary {
+            background-color: #95a5a6;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+        }
+        
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+        
+        .message {
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .message-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .message-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .message-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+        
+        .modal-buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        @media (max-width: 480px) {
+            .game-board {
+                grid-template-columns: repeat(3, 80px);
+                grid-template-rows: repeat(3, 80px);
+                width: 250px;
+            }
+            
+            .cell {
+                width: 80px;
+                height: 80px;
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>井字棋游戏</h1>
+        
+        <div class="score-board">
+            <div class="score-item">
+                <div class="score-number" id="playerScore">0</div>
+                <div class="score-label">玩家 (X)</div>
+            </div>
+            <div class="score-item">
+                <div class="score-number" id="aiScore">0</div>
+                <div class="score-label">AI (O)</div>
+            </div>
+            <div class="score-item">
+                <div class="score-number" id="drawCount">0</div>
+                <div class="score-label">平局</div>
+            </div>
+        </div>
+        
+        <div class="game-info">
+            <div class="message message-info" id="statusMessage">游戏未开始</div>
+            <div class="high-score">当前最高分: <span id="highScore">0</span></div>
+        </div>
+        
+        <div class="game-board" id="gameBoard">
+            <button class="cell" data-index="0"></button>
+            <button class="cell" data-index="1"></button>
+            <button class="cell" data-index="2"></button>
+            <button class="cell" data-index="3"></button>
+            <button class="cell" data-index="4"></button>
+            <button class="cell" data-index="5"></button>
+            <button class="cell" data-index="6"></button>
+            <button class="cell" data-index="7"></button>
+            <button class="cell" data-index="8"></button>
+        </div>
+        
+        <div class="controls">
+            <button class="btn btn-primary" id="startBtn">开始游戏</button>
+            <button class="btn btn-secondary" id="pauseBtn" disabled>暂停游戏</button>
+            <button class="btn btn-secondary" id="continueBtn" disabled>继续游戏</button>
+            <button class="btn btn-secondary" id="undoBtn" disabled>悔棋</button>
+            <button class="btn btn-danger" id="exitBtn" disabled>退出游戏</button>
+        </div>
+    </div>
+    
+    <!-- 暂停菜单模态框 -->
+    <div class="modal" id="pauseModal">
+        <div class="modal-content">
+            <h2>游戏暂停</h2>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" id="resumeBtn">继续游戏</button>
+                <button class="btn btn-secondary" id="restartBtn">重新开始</button>
+                <button class="btn btn-danger" id="quitBtn">退出游戏</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 游戏常量
+        const EMPTY = '';
+        const PLAYER = 'X';
+        const AI = 'O';
+        
+        // 游戏状态
+        let board = Array(9).fill(EMPTY);
+        let history = []; // 用于悔棋的历史记录
+        let playerScore = 0;
+        let aiScore = 0;
+        let drawCount = 0;
+        let highScore = 0;
+        let gameRunning = false;
+        let gamePaused = false;
+        let currentPlayer = PLAYER;
+        
+        // DOM元素
+        const cells = document.querySelectorAll('.cell');
+        const statusMessage = document.getElementById('statusMessage');
+        const playerScoreEl = document.getElementById('playerScore');
+        const aiScoreEl = document.getElementById('aiScore');
+        const drawCountEl = document.getElementById('drawCount');
+        const highScoreEl = document.getElementById('highScore');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const continueBtn = document.getElementById('continueBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const exitBtn = document.getElementById('exitBtn');
+        const pauseModal = document.getElementById('pauseModal');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const quitBtn = document.getElementById('quitBtn');
+        
+        // 初始化游戏
+        function init() {
+            // 加载最高分
+            highScore = loadHighScore();
+            highScoreEl.textContent = highScore;
+            
+            // 绑定事件监听
+            cells.forEach(cell => {
+                cell.addEventListener('click', handleCellClick);
+            });
+            
+            startBtn.addEventListener('click', startGame);
+            pauseBtn.addEventListener('click', pauseGame);
+            continueBtn.addEventListener('click', resumeGame);
+            undoBtn.addEventListener('click', undoMove);
+            exitBtn.addEventListener('click', exitGame);
+            resumeBtn.addEventListener('click', resumeGame);
+            restartBtn.addEventListener('click', restartGame);
+            quitBtn.addEventListener('click', exitGame);
+            
+            updateUI();
+        }
+        
+        // 开始游戏
+        function startGame() {
+            board = Array(9).fill(EMPTY);
+            history = [];
+            gameRunning = true;
+            gamePaused = false;
+            currentPlayer = PLAYER;
+            
+            statusMessage.textContent = '轮到你了 (X)';
+            statusMessage.className = 'message message-info';
+            
+            updateBoard();
+            updateUI();
+        }
+        
+        // 暂停游戏
+        function pauseGame() {
+            if (gameRunning && !gamePaused) {
+                gamePaused = true;
+                pauseModal.style.display = 'flex';
+                statusMessage.textContent = '游戏已暂停';
+                statusMessage.className = 'message message-warning';
+                updateUI();
+            }
+        }
+        
+        // 继续游戏
+        function resumeGame() {
+            if (gameRunning && gamePaused) {
+                gamePaused = false;
+                pauseModal.style.display = 'none';
+                statusMessage.textContent = '轮到你了 (X)';
+                statusMessage.className = 'message message-info';
+                updateUI();
+            }
+        }
+        
+        // 重新开始游戏
+        function restartGame() {
+            pauseModal.style.display = 'none';
+            startGame();
+        }
+        
+        // 退出游戏
+        function exitGame() {
+            gameRunning = false;
+            gamePaused = false;
+            pauseModal.style.display = 'none';
+            statusMessage.textContent = '游戏已退出';
+            statusMessage.className = 'message message-warning';
+            updateUI();
+        }
+        
+        // 处理玩家点击单元格
+        function handleCellClick(e) {
+            if (!gameRunning || gamePaused || currentPlayer !== PLAYER) {
+                return;
+            }
+            
+            const index = parseInt(e.target.dataset.index);
+            
+            if (board[index] !== EMPTY) {
+                return;
+            }
+            
+            // 保存当前状态到历史记录
+            saveState();
+            
+            // 执行玩家移动
+            board[index] = PLAYER;
+            updateBoard();
+            
+            // 检查玩家是否获胜
+            if (checkWin(PLAYER)) {
+                statusMessage.textContent = '恭喜你赢了！';
+                statusMessage.className = 'message message-success';
+                playerScore++;
+                updateHighScore();
+                saveHighScore();
+                gameRunning = false;
+                updateUI();
+                return;
+            }
+            
+            // 检查是否平局
+            if (isBoardFull()) {
+                statusMessage.textContent = '平局！';
+                statusMessage.className = 'message message-info';
+                drawCount++;
+                gameRunning = false;
+                updateUI();
+                return;
+            }
+            
+            // 切换到AI回合
+            currentPlayer = AI;
+            statusMessage.textContent = 'AI正在思考...';
+            statusMessage.className = 'message message-info';
+            
+            // 使用setTimeout让AI移动看起来有思考过程
+            setTimeout(aiMove, 800);
+        }
+        
+        // AI移动 - 策略性AI
+        function aiMove() {
+            if (!gameRunning || gamePaused) {
+                return;
+            }
+            
+            // 保存当前状态到历史记录
+            saveState();
+            
+            let move = -1;
+            
+            // 1. 检查AI是否能一步获胜
+            for (let i = 0; i < board.length; i++) {
+                if (board[i] === EMPTY) {
+                    board[i] = AI;
+                    if (checkWin(AI)) {
+                        move = i;
+                        board[i] = EMPTY; // 撤销尝试
+                        break;
+                    }
+                    board[i] = EMPTY; // 撤销尝试
+                }
+            }
+            
+            // 2. 如果AI不能获胜，检查玩家是否即将获胜，如果是，阻止玩家
+            if (move === -1) {
+                for (let i = 0; i < board.length; i++) {
+                    if (board[i] === EMPTY) {
+                        board[i] = PLAYER;
+                        if (checkWin(PLAYER)) {
+                            move = i;
+                            board[i] = EMPTY; // 撤销尝试
+                            break;
+                        }
+                        board[i] = EMPTY; // 撤销尝试
+                    }
+                }
+            }
+            
+            // 3. 如果玩家也不能一步获胜，优先占领中心
+            if (move === -1 && board[4] === EMPTY) {
+                move = 4;
+            }
+            
+            // 4. 占领角落
+            if (move === -1) {
+                const corners = [0, 2, 6, 8];
+                for (let corner of corners) {
+                    if (board[corner] === EMPTY) {
+                        move = corner;
+                        break;
+                    }
+                }
+            }
+            
+            // 5. 占领边缘
+            if (move === -1) {
+                const edges = [1, 3, 5, 7];
+                for (let edge of edges) {
+                    if (board[edge] === EMPTY) {
+                        move = edge;
+                        break;
+                    }
+                }
+            }
+            
+            // 执行AI移动
+            if (move !== -1) {
+                board[move] = AI;
+                updateBoard();
+            }
+            
+            // 检查AI是否获胜
+            if (checkWin(AI)) {
+                statusMessage.textContent = 'AI赢了！';
+                statusMessage.className = 'message message-warning';
+                aiScore++;
+                gameRunning = false;
+                updateUI();
+                return;
+            }
+            
+            // 检查是否平局
+            if (isBoardFull()) {
+                statusMessage.textContent = '平局！';
+                statusMessage.className = 'message message-info';
+                drawCount++;
+                gameRunning = false;
+                updateUI();
+                return;
+            }
+            
+            // 切换回玩家回合
+            currentPlayer = PLAYER;
+            statusMessage.textContent = '轮到你了 (X)';
+            statusMessage.className = 'message message-info';
+            updateUI();
+        }
+        
+        // 悔棋功能
+        function undoMove() {
+            if (!gameRunning || gamePaused || history.length < 2) {
+                return;
+            }
+            
+            // 弹出当前状态和AI的移动
+            history.pop();
+            
+            // 弹出玩家的移动
+            const previousState = history.pop();
+            
+            if (previousState) {
+                board = [...previousState];
+                currentPlayer = PLAYER;
+                statusMessage.textContent = '已悔棋，请重新移动';
+                statusMessage.className = 'message message-info';
+                updateBoard();
+                updateUI();
+            }
+        }
+        
+        // 保存当前状态到历史记录
+        function saveState() {
+            history.push([...board]);
+        }
+        
+        // 更新棋盘显示
+        function updateBoard() {
+            cells.forEach((cell, index) => {
+                cell.textContent = board[index];
+                cell.className = 'cell' + (board[index] ? ' ' + board[index] : '');
+            });
+        }
+        
+        // 更新UI状态
+        function updateUI() {
+            playerScoreEl.textContent = playerScore;
+            aiScoreEl.textContent = aiScore;
+            drawCountEl.textContent = drawCount;
+            
+            // 更新按钮状态
+            startBtn.disabled = gameRunning && !gamePaused;
+            pauseBtn.disabled = !gameRunning || gamePaused;
+            continueBtn.disabled = !gameRunning || !gamePaused;
+            undoBtn.disabled = !gameRunning || gamePaused || history.length < 2;
+            exitBtn.disabled = !gameRunning;
+            
+            // 禁用或启用单元格
+            cells.forEach(cell => {
+                cell.disabled = !gameRunning || gamePaused || cell.textContent !== EMPTY;
+            });
+        }
+        
+        // 检查是否获胜
+        function checkWin(player) {
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // 行
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // 列
+                [0, 4, 8], [2, 4, 6]             // 对角线
+            ];
+            
+            for (let pattern of winPatterns) {
+                if (
+                    board[pattern[0]] === player &&
+                    board[pattern[1]] === player &&
+                    board[pattern[2]] === player
+                ) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+        
+        // 检查棋盘是否已满
+        function isBoardFull() {
+            return board.every(cell => cell !== EMPTY);
+        }
+        
+        // 更新最高分
+        function updateHighScore() {
+            if (playerScore > highScore) {
+                highScore = playerScore;
+                highScoreEl.textContent = highScore;
+                showHighScoreMessage();
+            }
+        }
+        
+        // 显示最高分消息
+        function showHighScoreMessage() {
+            statusMessage.textContent = `恭喜你创造了新的最高分：${highScore}！`;
+            statusMessage.className = 'message message-success';
+            
+            // 闪烁效果
+            let originalText = statusMessage.textContent;
+            let counter = 0;
+            const blinkInterval = setInterval(() => {
+                counter++;
+                if (counter % 2 === 0) {
+                    statusMessage.textContent = originalText;
+                } else {
+                    statusMessage.textContent = '🎉 新纪录！ 🎉';
+                }
+                if (counter >= 10) {
+                    clearInterval(blinkInterval);
+                    statusMessage.textContent = originalText;
+                }
+            }, 500);
+        }
+        
+        // 加载最高分
+        function loadHighScore() {
+            try {
+                const savedScore = localStorage.getItem('ticTacToeHighScore');
+                return savedScore ? parseInt(savedScore) : 0;
+            } catch (e) {
+                console.error('加载最高分失败:', e);
+                return 0;
+            }
+        }
+        
+        // 保存最高分
+        function saveHighScore() {
+            try {
+                localStorage.setItem('ticTacToeHighScore', highScore.toString());
+            } catch (e) {
+                console.error('保存最高分失败:', e);
+            }
+        }
+        
+        // 初始化游戏
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
